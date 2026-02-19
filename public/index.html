@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Braintree Subscriptions — Demo</title>
+  <meta name="description" content="Braintree PayPal Subscriptions showcase using the Web JS SDK and GraphQL API." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        }
+      }
+    }
+  </script>
+  <!-- Braintree Web SDK -->
+  <script src="https://js.braintreegateway.com/web/3.101.0/js/client.min.js"></script>
+  <script src="https://js.braintreegateway.com/web/3.101.0/js/paypal-checkout.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body class="bg-white text-gray-900 font-sans antialiased min-h-screen">
+
+  <!-- Nav -->
+  <nav id="main-nav" class="fixed top-0 inset-x-0 z-50 bg-white/80 backdrop-blur border-b border-gray-200">
+    <div class="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+      <span class="text-sm font-semibold tracking-tight">bt-subscriptions</span>
+      <div class="flex gap-1">
+        <button class="nav-link active" data-section="plans" id="nav-plans">Plans</button>
+        <button class="nav-link" data-section="checkout" id="nav-checkout">Checkout</button>
+        <button class="nav-link" data-section="manage" id="nav-manage">Manage</button>
+        <button class="nav-link" data-section="graphql" id="nav-graphql">GraphQL</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Plans ── -->
+  <section id="section-plans" class="section active">
+    <div class="pt-32 pb-16 text-center">
+      <p class="text-xs font-medium uppercase tracking-widest text-gray-400 mb-4">Braintree + PayPal + GraphQL</p>
+      <h1 class="text-4xl sm:text-5xl font-bold tracking-tight mb-4">Subscription Management</h1>
+      <p class="text-gray-500 max-w-lg mx-auto">Full-stack demo of Braintree's PayPal Checkout, Billing Agreements, and
+        GraphQL API for subscription billing.</p>
+    </div>
+
+    <div class="max-w-5xl mx-auto px-6 grid sm:grid-cols-3 gap-6 mb-20">
+      <div class="border border-gray-200 rounded-lg p-6 hover:border-gray-400 transition-colors">
+        <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Starter</p>
+        <p class="text-3xl font-bold mb-1">$9<span class="text-base font-normal text-gray-400">/mo</span></p>
+        <ul class="mt-4 space-y-2 text-sm text-gray-600">
+          <li>Up to 1,000 API calls</li>
+          <li>Basic analytics</li>
+          <li>Email support</li>
+          <li>1 team member</li>
+        </ul>
+        <button
+          class="mt-6 w-full border border-gray-300 rounded-md px-4 py-2 text-sm font-medium hover:bg-gray-50 transition-colors"
+          onclick="selectPlan('starter', 9)">Choose Starter</button>
+      </div>
+      <div class="border-2 border-gray-900 rounded-lg p-6 relative">
+        <span
+          class="absolute -top-3 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full">Popular</span>
+        <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Professional</p>
+        <p class="text-3xl font-bold mb-1">$29<span class="text-base font-normal text-gray-400">/mo</span></p>
+        <ul class="mt-4 space-y-2 text-sm text-gray-600">
+          <li>Up to 50,000 API calls</li>
+          <li>Advanced analytics</li>
+          <li>Priority support</li>
+          <li>5 team members</li>
+          <li>Custom webhooks</li>
+        </ul>
+        <button
+          class="mt-6 w-full bg-gray-900 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-gray-800 transition-colors"
+          onclick="selectPlan('professional', 29)">Choose Professional</button>
+      </div>
+      <div class="border border-gray-200 rounded-lg p-6 hover:border-gray-400 transition-colors">
+        <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Enterprise</p>
+        <p class="text-3xl font-bold mb-1">$99<span class="text-base font-normal text-gray-400">/mo</span></p>
+        <ul class="mt-4 space-y-2 text-sm text-gray-600">
+          <li>Unlimited API calls</li>
+          <li>Real-time analytics</li>
+          <li>24/7 support</li>
+          <li>Unlimited members</li>
+          <li>Custom integrations</li>
+          <li>SLA guarantee</li>
+        </ul>
+        <button
+          class="mt-6 w-full border border-gray-300 rounded-md px-4 py-2 text-sm font-medium hover:bg-gray-50 transition-colors"
+          onclick="selectPlan('enterprise', 99)">Choose Enterprise</button>
+      </div>
+    </div>
+
+    <!-- Braintree Plans -->
+    <div class="max-w-5xl mx-auto px-6 border-t border-gray-100 pt-12 pb-16">
+      <h2 class="text-lg font-semibold mb-1">Plans from Braintree</h2>
+      <p class="text-sm text-gray-500 mb-6">Fetched live from your sandbox account via the API.</p>
+      <div id="bt-plans-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="h-32 bg-gray-50 rounded-lg animate-pulse"></div>
+        <div class="h-32 bg-gray-50 rounded-lg animate-pulse"></div>
+        <div class="h-32 bg-gray-50 rounded-lg animate-pulse"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Checkout ── -->
+  <section id="section-checkout" class="section">
+    <div class="max-w-5xl mx-auto px-6 pt-24 pb-16">
+      <div class="grid md:grid-cols-2 gap-12 items-start">
+        <!-- Left: summary -->
+        <div>
+          <h2 class="text-2xl font-bold mb-6">Subscribe to <span id="selected-plan-name" class="text-gray-900">a
+              Plan</span></h2>
+          <div class="border border-gray-200 rounded-lg p-5 mb-6">
+            <div class="flex justify-between text-sm py-1.5">
+              <span class="text-gray-500">Plan</span>
+              <span id="summary-plan" class="font-medium">—</span>
+            </div>
+            <div class="flex justify-between text-sm py-1.5">
+              <span class="text-gray-500">Billing</span>
+              <span class="font-medium">Monthly</span>
+            </div>
+            <div class="border-t border-gray-100 my-2"></div>
+            <div class="flex justify-between py-1.5">
+              <span class="font-semibold">Total</span>
+              <span id="summary-total" class="font-semibold">$0.00</span>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center gap-3 text-sm text-gray-500">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                </path>
+              </svg>
+              <span>Secured by PayPal & Braintree</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm text-gray-500">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                </path>
+              </svg>
+              <span>Cancel anytime, no commitment</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm text-gray-500">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                </path>
+              </svg>
+              <span>PayPal Billing Agreement for recurring payments</span>
+            </div>
+          </div>
+        </div>
+        <!-- Right: PayPal checkout -->
+        <div class="border border-gray-200 rounded-lg p-6">
+          <h3 class="text-sm font-semibold mb-4">Pay with PayPal</h3>
+          <p class="text-xs text-gray-400 mb-4">Click the button below to sign in with PayPal and authorize a billing
+            agreement for this subscription.</p>
+          <!-- PayPal Button renders here -->
+          <div id="paypal-button-container" class="min-h-[50px] mb-4">
+            <div class="flex items-center justify-center h-12 text-xs text-gray-400">Loading PayPal…</div>
+          </div>
+          <div id="payment-result"
+            class="hidden mt-4 p-3 rounded-md text-xs font-mono whitespace-pre-wrap max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Manage ── -->
+  <section id="section-manage" class="section">
+    <div class="max-w-xl mx-auto px-6 pt-24 pb-16">
+      <h2 class="text-2xl font-bold mb-1">Manage Subscriptions</h2>
+      <p class="text-sm text-gray-500 mb-8">Look up and manage existing subscriptions.</p>
+      <div class="flex gap-3 mb-8">
+        <input type="text" id="lookup-sub-id" placeholder="Subscription ID"
+          class="flex-1 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400" />
+        <button
+          class="bg-gray-900 text-white rounded-md px-5 py-2 text-sm font-medium hover:bg-gray-800 transition-colors"
+          id="lookup-btn" onclick="lookupSubscription()">Look Up</button>
+      </div>
+      <div id="subscription-detail" class="hidden border border-gray-200 rounded-lg p-6"></div>
+      <div id="manage-result" class="hidden mt-4 p-3 rounded-md text-xs font-mono whitespace-pre-wrap"></div>
+    </div>
+  </section>
+
+  <!-- ── GraphQL ── -->
+  <section id="section-graphql" class="section">
+    <div class="max-w-4xl mx-auto px-6 pt-24 pb-16">
+      <h2 class="text-2xl font-bold mb-1">GraphQL Explorer</h2>
+      <p class="text-sm text-gray-500 mb-6">Send queries and mutations to the Braintree sandbox API.</p>
+
+      <div id="preset-chips" class="flex flex-wrap gap-2 mb-6">
+        <button class="chip active" data-preset="createBillingAgreement">Create Billing Agreement</button>
+        <button class="chip" data-preset="tokenizeBillingAgreement">Tokenize Billing Agreement</button>
+        <button class="chip" data-preset="vaultPaymentMethod">Vault Payment Method</button>
+        <button class="chip" data-preset="chargePaymentMethod">Charge Payment</button>
+        <button class="chip" data-preset="searchTransactions">Search Transactions</button>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4 mb-4">
+        <div class="border border-gray-200 rounded-lg overflow-hidden">
+          <div class="flex items-center justify-between px-3 py-2 bg-gray-50 border-b border-gray-200">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Query / Mutation</span>
+            <button
+              class="bg-gray-900 text-white text-xs font-medium px-3 py-1 rounded hover:bg-gray-800 transition-colors"
+              id="run-query" onclick="runGraphQLQuery()">▶ Run</button>
+          </div>
+          <textarea id="gql-query" spellcheck="false"
+            class="w-full h-52 p-3 text-xs font-mono bg-white text-gray-700 resize-y focus:outline-none"></textarea>
+        </div>
+        <div class="border border-gray-200 rounded-lg overflow-hidden">
+          <div class="px-3 py-2 bg-gray-50 border-b border-gray-200">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Variables</span>
+          </div>
+          <textarea id="gql-variables" spellcheck="false"
+            class="w-full h-52 p-3 text-xs font-mono bg-white text-gray-700 resize-y focus:outline-none">{}</textarea>
+        </div>
+      </div>
+
+      <div class="border border-gray-200 rounded-lg overflow-hidden">
+        <div class="px-3 py-2 bg-gray-50 border-b border-gray-200">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Response</span>
+        </div>
+        <pre id="gql-response"
+          class="p-3 text-xs font-mono text-gray-500 whitespace-pre-wrap max-h-96 overflow-y-auto">// Click "Run" to execute the query</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2 z-[9999]"></div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
